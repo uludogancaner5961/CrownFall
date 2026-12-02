@@ -4,19 +4,47 @@ const express = require('express'), http = require('http'), path = require('path
 const { Server } = require('socket.io');
 const { Sim, CARDS } = require('../shared/sim.js');
 const createSocial = require('./social.js');
+const { MongoClient } = require('mongodb');
 
 const app = express(), srv = http.createServer(app), io = new Server(srv);
 app.use('/shared', express.static(path.join(__dirname, '../shared')));
 app.use(express.static(path.join(__dirname, '../public')));
 app.get('/health', (q, r) => r.send('ok'));
 
-const DT = .05, GRACE = +process.env.GRACE_MS || 25000, SPEC_DELAY = +process.env.SPEC_DELAY_TICKS || 30, ADMIN_TTL = 4 * 3600e3;
 const DATA = process.env.DATA_DIR || path.join(__dirname, '../data'), DBF = path.join(DATA, 'db.json');
 let db = { users: {}, clans: {} };
 try { db = JSON.parse(fs.readFileSync(DBF, 'utf8')); } catch (e) { /* ilk çalıştırma */ }
-let dirty = false; const persist = () => { dirty = true; };
-function flush() { if (!dirty) return; dirty = false; try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(DBF + '.tmp', JSON.stringify(db)); fs.renameSync(DBF + '.tmp', DBF); } catch (e) { console.error('kayıt hatası', e.message); } }
-setInterval(flush, 3000).unref(); process.on('SIGINT', () => { flush(); process.exit(0); }); process.on('SIGTERM', () => { flush(); process.exit(0); });
+
+let mongoCol = null, mongoTimer = null;
+function writeMongoNow() {
+  if (!mongoCol) return;
+  mongoCol.updateOne(
+    { _id: 'main' },
+    { $set: { data: db, updatedAt: Date.now() } },
+    { upsert: true }
+  ).catch(err => console.error('[mongo] kayıt hatası:', err.message));
+}
+function scheduleMongoWrite() {
+  if (!mongoCol || mongoTimer) return;
+  mongoTimer = setTimeout(() => { mongoTimer = null; writeMongoNow(); }, 1500);
+  if (mongoTimer.unref) mongoTimer.unref();
+}
+
+let dirty = false;
+const persist = () => { dirty = true; scheduleMongoWrite(); };
+function flush() {
+  if (!dirty) return;
+  dirty = false;
+  try {
+    fs.mkdirSync(DATA, { recursive: true });
+    fs.writeFileSync(DBF + '.tmp', JSON.stringify(db));
+    fs.renameSync(DBF + '.tmp', DBF);
+  } catch (e) { console.error('kayıt hatası', e.message); }
+  writeMongoNow();
+}
+setInterval(flush, 3000).unref();
+process.on('SIGINT', () => { flush(); process.exit(0); });
+process.on('SIGTERM', () => { flush(); process.exit(0); });
 
 const online = new Map();   // pid -> socket
 const lobbies = new Map();  // kod -> {code,mode,need,members:[{sock,pid,deck}],ret,clan,spec,test,owner}
@@ -40,6 +68,25 @@ const isAdmin = sock => !!sock.data.admin && Date.now() < sock.data.admin;
 const NORMAL = Object.keys(CARDS).filter(k => !['hero', 'evolution'].includes(CARDS[k].t));
 const botDeck = () => { const a = []; while (a.length < 8) { const k = NORMAL[Math.random() * NORMAL.length | 0]; if (!a.includes(k)) a.push(k); } return a; };
 
+async function initMongo() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) { console.log('[mongo] MONGODB_URI yok, yerel db kullanılıyor'); return; }
+  try {
+    const client = new MongoClient(uri);
+    await client.connect();
+    mongoCol = client.db('crownfall').collection('state');
+    const doc = await mongoCol.findOne({ _id: 'main' });
+    if (doc && doc.data && typeof doc.data === 'object') {
+      Object.assign(db, doc.data);
+      console.log('[mongo] kayıtlı veritabanı yüklendi');
+    } else {
+      console.log('[mongo] bağlandı, ilk kayıt oluşturulacak');
+      writeMongoNow();
+    }
+  } catch (err) {
+    console.error('[mongo] bağlantı hatası:', err.message);
+  }
+}
 const ctx = { io, db, persist, online, byPid, byName, rid, emitTo, sockOf, status, lobbies, NEED, me };
 const soc = createSocial(ctx);
 ctx.sendMe = sendMe;
