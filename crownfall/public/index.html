@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>CrownFall</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#b8761a"/></linearGradient>
+  <symbol id="crown" viewBox="0 0 64 48"><path d="M4 40 L8 10 L22 24 L32 4 L42 24 L56 10 L60 40 Z" fill="url(#gold)" stroke="#7a4a00" stroke-width="3" stroke-linejoin="round"/><rect x="6" y="40" width="52" height="6" rx="2" fill="url(#gold)" stroke="#7a4a00" stroke-width="3"/><circle cx="32" cy="8" r="3.5" fill="#e0392f"/><circle cx="8" cy="12" r="3" fill="#3fa7ff"/><circle cx="56" cy="12" r="3" fill="#3fa7ff"/></symbol>
+  <symbol id="drop" viewBox="0 0 24 30"><path d="M12 1 C12 1 2 13 2 19 A10 10 0 0 0 22 19 C22 13 12 1 12 1Z" fill="#c43bff" stroke="#fff" stroke-width="2"/><ellipse cx="8" cy="17" rx="2.5" ry="4" fill="#fff" opacity=".5"/></symbol>
+</defs></svg>
+<canvas id="fx"></canvas>
+
+<div id="menu" class="screen">
+  <div class="logo"><svg class="lc"><use href="#crown"/></svg><h1>CrownFall</h1></div>
+  <div class="mgrid">
+    <section class="glass prof" id="profile">
+      <div class="av"><svg><use href="#crown"/></svg></div>
+      <div class="pi"><div id="pname" class="pname"></div><button id="bRename" class="mini">Adı Değiştir</button>
+        <div class="stats"><span id="plvl"></span><span id="ptr"></span><span id="pwin"></span></div><div id="parena" class="arena"></div></div>
+    </section>
+    <section class="play">
+      <button id="bPlay" class="btn gold big">OYNA<small>1v1 · rastgele rakip · çevrimiçi</small></button>
+      <button id="b2v2" class="btn red big">2v2 SAVAŞ<small>takım arkadaşınla rakip takıma karşı</small></button>
+      <div class="glass friendbox"><div class="lbl">ARKADAŞLA OYNA</div>
+        <div class="seg"><button id="m1" class="on">1v1</button><button id="m2">2v2</button></div>
+        <div class="row"><input id="code" maxlength="4" placeholder="ODA KODU" autocomplete="off"><button id="bJoin" class="btn blue">Katıl</button><button id="bCreate" class="btn green">Oda Kur</button></div></div>
+      <div class="glass friendbox"><div class="lbl">BOTLARA KARŞI (ÇEVRİMDIŞI)</div>
+        <div class="seg" id="lvSeg"><button data-l="easy">Kolay</button><button data-l="medium" class="on">Orta</button><button data-l="hard">Zor</button></div>
+        <div class="row"><button id="bBot" class="btn">Bota Karşı</button><button id="bTrain" class="btn blue">Eğitim</button></div></div>
+    </section>
+    <section class="side">
+      <button id="bFriends" class="btn blue">Arkadaşlar<i id="fcount"></i></button>
+      <button id="bClan" class="btn blue">Klan</button>
+      <button id="bAddFriend" class="btn green">Arkadaş Ekle</button>
+      <button id="bColl" class="btn">Kart Koleksiyonu</button>
+      <button id="bDeck" class="btn">Deste Düzenle</button>
+      <button id="bFull" class="btn dark">Tam Ekran</button>
+      <button id="bSettings" class="btn dark">Ayarlar</button>
+      <div id="conn-st" class="cs">Sunucu: bağlanıyor…</div>
+    </section>
+  </div>
+</div>
+
+<div id="cards" class="screen hidden">
+  <h2 id="cTitle"></h2><div id="deckBar"></div><div id="avg"></div><div id="filters"></div><div id="grid"></div>
+  <div class="row bar"><button id="cSave" class="btn green">Kaydet</button><button id="cBack" class="btn">Geri</button></div>
+</div>
+
+<div id="social" class="screen hidden">
+  <div class="tabs"><button id="tFriends" class="on">Arkadaşlar</button><button id="tClan">Klan</button><button id="sBack" class="btn dark">Geri</button></div>
+  <div id="pFriends" class="panel glass"><div class="row bar"><button id="fAdd" class="btn green">Arkadaş Ekle</button></div><div id="flist"></div></div>
+  <div id="pClan" class="panel glass hidden"></div>
+</div>
+
+<div id="settings" class="screen hidden"><h2>Ayarlar</h2><div class="panel glass" id="setBody"></div><button id="setBack" class="btn">Geri</button></div>
+
+<div id="game" class="hidden">
+  <div id="hudL">
+    <div class="hbar"><span id="cMe" class="cr"></span><span id="mid"><b id="time">3:00</b><em id="mode"></em></span><span id="cOp" class="cr"></span></div>
+    <div id="names"></div>
+    <div id="allyBox" class="hidden glass"><span id="allyN"></span><div class="eb"><i id="allyFill"></i></div></div>
+    <div class="hbtn"><button id="zOut" class="mini" aria-label="Uzaklaştır">-</button><button id="zIn" class="mini" aria-label="Yakınlaştır">+</button><button id="gFull" class="mini">Tam Ekran</button><button id="leave" class="mini red">Pes Et</button></div>
+    <div id="kbHint">Kartlar: 1 2 3 4 &nbsp;·&nbsp; İptal: ESC / sağ tık</div>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="hudR">
+    <div id="elBar"><svg class="ed"><use href="#drop"/></svg><div id="elFill"></div><span id="elNum">5</span></div>
+    <div id="tray"><div id="next"></div><div id="hand"></div></div>
+  </div>
+</div>
+
+<div id="result" class="overlay hidden"><canvas id="conf"></canvas><div class="box rbox"><h2 id="rTitle"></h2><div id="rCrowns"></div><div id="rSub"></div><div id="rTr"></div>
+  <div class="row"><button id="rBtn" class="btn gold">Menüye Dön</button><button id="rClan" class="btn blue hidden">Klana Dön</button></div></div></div>
+<div id="modal" class="overlay hidden"><div class="box" id="mbox"></div></div>
+<div id="wait" class="hidden glass"></div>
+<div id="adm" class="hidden glass"></div>
+<div id="invite" class="hidden glass"></div>
+<div id="conn" class="overlay hidden"><div class="box">Bağlantı koptu, yeniden bağlanılıyor…</div></div>
+<div id="toast" class="hidden"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/shared/cards.js"></script><script src="/shared/sim.js"></script>
+<script src="js/sprites.js"></script><script src="js/main.js"></script>
+</body></html>

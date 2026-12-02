@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>CrownFall – Taç Savaşı</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<!-- SVG Symbols -->
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9c0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#b8761a"/></linearGradient>
+  <symbol id="crown" viewBox="0 0 64 48">
+    <path d="M4 40 L10 8 L22 24 L32 2 L42 24 L54 8 L60 40 Z" fill="url(#gold)" stroke="#7a4a00" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="5" y="40" width="54" height="7" rx="2.5" fill="url(#gold)" stroke="#7a4a00" stroke-width="2.5"/>
+    <circle cx="32" cy="6" r="4" fill="#e0392f"/><circle cx="10" cy="11" r="3.5" fill="#2f7bff"/><circle cx="54" cy="11" r="3.5" fill="#2f7bff"/>
+    <circle cx="32" cy="6" r="2" fill="#fff8"/><circle cx="10" cy="11" r="1.5" fill="#fff8"/><circle cx="54" cy="11" r="1.5" fill="#fff8"/>
+  </symbol>
+  <symbol id="drop" viewBox="0 0 24 30"><path d="M12 1 C12 1 1 14 1 20 A11 11 0 0 0 23 20 C23 14 12 1 12 1Z" fill="#c43bff" stroke="#fff" stroke-width="1.5"/><ellipse cx="8" cy="18" rx="2.5" ry="4" fill="#fff" opacity=".45"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z" fill="#ffd23f" stroke="#b8761a" stroke-width="1.2"/></symbol>
+  <symbol id="lightning" viewBox="0 0 24 32"><path d="M14 2L4 18h8l-2 12 12-18h-8z" fill="#ffe840" stroke="#c0a000" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<canvas id="fx"></canvas>
+
+<!-- ═══════════════ ANA MENÜ ═══════════════ -->
+<div id="menu" class="screen bg-menu">
+  <div class="logo">
+    <svg class="lc"><use href="#crown"/></svg>
+    <h1 class="logo-text">CrownFall</h1>
+  </div>
+  <div class="mgrid">
+    <!-- Profil -->
+    <section class="glass prof" id="profileCard">
+      <div class="av"><svg><use href="#crown"/></svg></div>
+      <div class="pi">
+        <div>
+          <span id="pname" class="pname">Oyuncu</span>
+          <button id="bRename" class="mini">✏️ Yeniden Adlandır</button>
+        </div>
+        <div class="pstats">
+          <span id="plvl">⚔️ Seviye 1</span>
+          <span id="ptr">🏆 0 kupa</span>
+          <span id="pwin">🥇 0 zafer</span>
+          <span id="pgold">💰 0 altın</span>
+        </div>
+        <div id="parena" class="parena">Başlangıç Arenası</div>
+        <div class="season-bar" style="margin-top:.4rem">
+          <span>⭐ Sezon</span>
+          <div class="season-prog"><div id="seasonFill" class="season-prog-fill" style="width:12%"></div></div>
+          <span id="seasonLvl" style="font-size:.62rem">Seviye 1</span>
+        </div>
+      </div>
+    </section>
+    <!-- Oyna -->
+    <section class="play-col">
+      <button id="bPlay" class="btn gold big">⚔️ SAVAŞ — 1v1<small>Rastgele rakip · Çevrimiçi</small></button>
+      <button id="b2v2" class="btn red big">🛡️ 2v2 SAVAŞ<small>Takım arkadaşınla 2v2 oyna</small></button>
+      <div class="glass friendbox">
+        <div class="lbl">Arkadaşla veya Özel Oda</div>
+        <div class="seg"><button id="m1" class="on">1v1</button><button id="m2">2v2</button></div>
+        <label class="chk-inline"><input type="checkbox" id="roomSpec" checked> 👁 Odayı izlemeye aç</label>
+        <div class="row"><input id="code" maxlength="4" placeholder="ODA KODU"><button id="bJoin" class="btn blue">Katıl</button><button id="bCreate" class="btn green">Oda Kur</button></div>
+      </div>
+      <button id="bBot" class="btn big" style="font-size:1.1rem">🤖 Bota Karşı (Çevrimdışı)<small>Kolay · Orta · Zor seç</small></button>
+    </section>
+    <!-- Yan panel -->
+    <section class="side-col">
+      <button id="bFriends" class="btn blue">👥 Arkadaşlar<i id="fcount"></i></button>
+      <button id="bClan" class="btn blue">🏰 Klan</button>
+      <button id="bAddFriend" class="btn green">➕ Arkadaş Ekle</button>
+      <button id="bColl" class="btn">🃏 Kartlar</button>
+      <button id="bDeck" class="btn">📋 Deste Düzenle</button>
+      <button id="bChests" class="btn purple">📦 Sandıklar</button>
+      <button id="bLb" class="btn gold">🏆 Liderlik</button>
+      <button id="bSpec" class="btn red">👁 Maçları İzle</button>
+      <button id="bNotif" class="btn blue notif-btn">🔔 Bildirimler<i id="nBadge" class="nbadge hidden">0</i></button>
+      <button id="bFull" class="btn dark">⛶ Tam Ekran</button>
+      <div id="conn-st" class="cs full">🔄 Bağlanıyor…</div>
+    </section>
+  </div>
+</div>
+
+<!-- ═══════════════ KART / DESTE ═══════════════ -->
+<div id="cards" class="screen bg-menu hidden">
+  <h2 id="cTitle" class="scrTitle">Kart Koleksiyonu</h2>
+  <!-- Special slots (deck mode) -->
+  <div id="specialSlots" class="hidden">
+    <div>
+      <div class="spec-slot evo-slot" id="evoSlot" onclick="openSpecialSlot('evo')">
+        <div style="font-size:1.5rem">⚡</div>
+        <div id="evoSlotText">Evrim Yuvası</div>
+        <div style="font-size:.58rem;opacity:.7">Sadece Evrim kartı</div>
+      </div>
+      <div class="special-slot-label" style="color:#c060ff">Evrim</div>
+    </div>
+    <div>
+      <div class="spec-slot hero-slot" id="heroSlot" onclick="openSpecialSlot('hero')">
+        <div style="font-size:1.5rem">👑</div>
+        <div id="heroSlotText">Kahraman Yuvası</div>
+        <div style="font-size:.58rem;opacity:.7">Sadece Kahraman kartı</div>
+      </div>
+      <div class="special-slot-label" style="color:var(--gold)">Kahraman</div>
+    </div>
+    <div>
+      <div class="spec-slot joker-slot" id="jokerSlot" onclick="openSpecialSlot('joker')">
+        <div style="font-size:1.5rem">🃏</div>
+        <div id="jokerSlotText">Joker Yuvası</div>
+        <div style="font-size:.58rem;opacity:.7">Evrim veya Kahraman</div>
+      </div>
+      <div class="special-slot-label" style="color:#3fe8e8">Joker</div>
+    </div>
+  </div>
+  <div id="deckBar"></div>
+  <div id="avg"></div>
+  <div id="filters"></div>
+  <div id="grid"></div>
+  <div class="row" style="justify-content:center;padding:.5rem">
+    <button id="cSave" class="btn green hidden">💾 Kaydet</button>
+    <button id="cBack" class="btn dark">← Geri</button>
+  </div>
+</div>
+
+<!-- ═══════════════ SOSYAL (ARKADAŞ/KLAN) ═══════════════ -->
+<div id="social" class="screen bg-menu hidden">
+  <div class="tabs">
+    <button id="tFriends" class="on">👥 Arkadaşlar</button>
+    <button id="tClan">🏰 Klan</button>
+    <button id="sBack" class="btn dark">← Geri</button>
+  </div>
+  <div id="pFriends" class="panel glass">
+    <div class="row" style="justify-content:flex-start"><button id="fAdd" class="btn green">➕ Arkadaş Ekle</button></div>
+    <div id="flist"></div>
+  </div>
+  <div id="pClan" class="panel glass hidden"></div>
+</div>
+
+<!-- ═══════════════ SANDIKLAR ═══════════════ -->
+<div id="chestScreen" class="screen bg-menu hidden">
+  <h2 class="scrTitle">📦 Sandıklarım</h2>
+  <div id="chestGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:1rem;width:min(56rem,100%);padding:.5rem"></div>
+  <button id="chestBack" class="btn dark" style="margin-top:.5rem">← Geri</button>
+</div>
+
+<!-- ═══════════════ LİDERLİK ═══════════════ -->
+<div id="lbScreen" class="screen bg-menu hidden">
+  <div class="tabs"><h2 class="scrTitle" style="flex:1;text-align:left">🏆 Liderlik Tablosu</h2><button id="lbBack" class="btn dark">← Geri</button></div>
+  <div id="lbTabs" class="tabs scroll"></div>
+  <div id="lbScope" class="seg2"></div>
+  <div id="lbBody" class="panel glass"></div>
+  <div id="lbMe" class="lb-mewrap"></div>
+</div>
+<!-- ═══════════════ MAÇLARI İZLE ═══════════════ -->
+<div id="specScreen" class="screen bg-menu hidden">
+  <div class="tabs"><h2 class="scrTitle" style="flex:1;text-align:left">👁 Maçları İzle</h2><button id="specBack" class="btn dark">← Geri</button></div>
+  <div id="specTabs" class="tabs"></div>
+  <div id="specBody" class="panel glass sp-list"></div>
+</div>
+
+<!-- ═══════════════ OYUN ═══════════════ -->
+<div id="game" class="hidden">
+  <aside id="sideL">
+    <div id="names"></div>
+    <div id="kbHint">1 2 3 4 · kart seç · ESC/sağ tık: iptal · Q: kahraman yeteneği</div>
+  </aside>
+  <div id="topbar">
+    <button id="gFull" class="mini" title="Tam ekran">⛶</button>
+    <span id="cMe" class="cr"></span>
+    <div id="mid"><b id="time">3:00</b><em id="mode"></em></div>
+    <span id="cOp" class="cr"></span>
+    <button id="leave" class="mini red" title="Pes Et">🏳</button>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas>
+    <button id="emoteBtn" title="Hızlı mesaj / emoji">💬</button>
+    <div id="emotePanel" class="hidden"></div>
+  </div>
+  <aside id="strip">
+    <div id="allyBox" class="hidden glass"><span id="allyN"></span><div class="eb"><i id="allyFill"></i></div></div>
+    <div id="evoBadges"></div>
+    <button id="heroAbilityBtn" class="hidden" onclick="useHeroAbility()">
+      <span id="heroAbilityName">Yetenek</span>
+      <span id="heroAbilityCd" class="acd"></span>
+    </button>
+  </aside>
+  <div id="hudR">
+    <div id="specInfo"><div id="specRows"></div><div class="specfoot"><span id="specView">👁</span><span id="specRp" class="hidden"><button class="mini" data-s="1">1x</button><button class="mini" data-s="2">2x</button><button class="mini" data-s="4">4x</button></span></div></div>
+    <div id="elBar">
+      <svg class="ed"><use href="#drop"/></svg>
+      <div id="elFill"></div>
+      <span id="elNum">5</span>
+    </div>
+    <div id="tray">
+      <div id="hand"></div>
+      <div id="next"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MAÇ SONU ═══════════════ -->
+<div id="result" class="overlay hidden">
+  <canvas id="conf"></canvas>
+  <div class="box rbox">
+    <h2 id="rTitle"></h2>
+    <div id="rCrowns"></div>
+    <div id="rSub"></div>
+    <div id="rTr"></div>
+    <div id="rStats" style="font-size:.78rem;opacity:.88"></div>
+    <div class="row" style="justify-content:center">
+      <button id="rBtn" class="btn gold">🏠 Ana Menü</button>
+      <button id="rClan" class="btn blue hidden">🏰 Klana Dön</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MODALS / OVERLAYS ═══════════════ -->
+<div id="modal" class="overlay hidden"><div class="box" id="mbox"></div></div>
+<div id="wait" class="hidden glass"></div>
+<div id="invite" class="hidden glass"></div>
+<div id="conn" class="hidden"><div class="box">🔄 Bağlantı koptu, yeniden bağlanılıyor…</div></div>
+<div id="toast" class="hidden"></div>
+<!-- Admin menu (H tuşu ile açılır) -->
+<div id="adminMenu" class="hidden">
+  <h4>🔒 Yönetici Menüsü</h4>
+  <div class="chk-row"><input type="checkbox" id="chkElixir" onchange="adminToggle('elixir',this.checked)"><label>Sınırsız iksir</label></div>
+  <div class="chk-row"><input type="checkbox" id="chkGold" onchange="adminToggle('gold',this.checked)"><label>Sınırsız altın</label></div>
+  <div class="chk-row"><input type="checkbox" id="chkCards" onchange="adminToggle('cards',this.checked)"><label title="Kart sahipliği sistemi olmadığından etkisi yok">Tüm kartlar açık (—)</label></div>
+  <div class="chk-row"><input type="checkbox" id="chkMaxCards" onchange="adminToggle('maxcards',this.checked)"><label title="Kart seviye sistemi olmadığından etkisi yok">Kartları max seviye (—)</label></div>
+  <div class="chk-row"><input type="checkbox" id="chkInvincible" onchange="adminToggle('invincible',this.checked)"><label>Birliklere hasar gelmesin</label></div>
+  <div class="chk-row"><input type="checkbox" id="chkMaxDmg" onchange="adminToggle('maxdmg',this.checked)"><label>Max hasar</label></div>
+  <div class="chk-row"><input type="checkbox" id="chkStopBot" onchange="adminToggle('stopbot',this.checked)"><label>Botu durdur</label></div>
+  <div class="chk-row"><input type="checkbox" id="chkInstantWin" onchange="adminToggle('instantwin',this.checked)"><label>Rakip kuleyi anında yık</label></div>
+  <div class="chk-row"><input type="checkbox" id="chkFastMatch" onchange="adminToggle('fastmatch',this.checked)"><label>Maç hızını artır</label></div>
+  <div class="chk-row"><input type="checkbox" id="chkFreeXP" onchange="adminToggle('freexp',this.checked)"><label>Sınırsız deneyim puanı</label></div>
+  <div class="row" style="margin-top:.5rem"><button class="mini" onclick="adminTest('1v1')">🧪 Test 1v1</button><button class="mini" onclick="adminTest('2v2')">🧪 Test 2v2</button></div>
+  <button class="btn red" style="width:100%;font-size:.72rem;margin-top:.5rem" onclick="adminDisableAll()">❌ Tüm Hileleri Kapat</button>
+  <button class="mini" style="width:100%;margin-top:.3rem" onclick="document.getElementById('adminMenu').classList.add('hidden')">Kapat</button>
+</div>
+
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/shared/cards.js"></script><script src="/shared/sim.js"></script>
+<script src="js/sprites.js"></script><script src="js/social.js"></script><script src="js/main.js"></script>
+</body></html>

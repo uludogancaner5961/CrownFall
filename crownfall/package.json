@@ -1,0 +1,9 @@
+{
+  "name": "crownfall",
+  "version": "0.1.0",
+  "description": "CrownFall - gerçek zamanlı kart savaşı (Express + Socket.IO)",
+  "main": "server/server.js",
+  "scripts": { "start": "node server/server.js", "test": "node test/sim-test.js && node test/sprites-test.js && node test/client-test.js && node test/server-test.js" },
+  "dependencies": { "express": "^4.19.2", "socket.io": "^4.7.5" },
+  "engines": { "node": ">=18" }
+}
