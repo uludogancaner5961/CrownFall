@@ -1,0 +1,21 @@
+// Sunucuyu MongoDB deposuyla çalıştırır, süreci kapatıp yeniden açar: veri kaybolmamalı. (Sahte mongoose — gerçek MongoDB değil.)
+const { execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfms-')), FAKE = path.join(dir, 'mongo.json'), DATA = path.join(dir, 'data'); fs.mkdirSync(DATA);
+fs.writeFileSync(path.join(DATA, 'db.json'), JSON.stringify({ users: { legacyidlegacyid0001: { id: 'legacyidlegacyid0001', pid: 'dead01', name: 'EskiOyuncu', nl: 'eskioyuncu', changed: true, tr: 1234, win: 40, games: 80, friends: [], clan: null } }, clans: {}, season: '2026-12' }));
+const run = (phase, extra) => { const o = execFileSync('node', [path.join(__dirname, 'mongo-child.js'), phase], { env: Object.assign({}, process.env, { DATA_DIR: DATA, FAKE_FILE: FAKE }, extra || {}), timeout: 60000 }).toString().split('\n').filter(l => l.startsWith('@@')).pop(); return JSON.parse(o.slice(2)); };
+let pass = 0, fail = 0; const T = (n, f) => { try { f(); pass++; console.log('  ✓', n); } catch (e) { fail++; console.log('  ✗', n, '\n     ', e.message.split('\n')[0]); } };
+const s = run('seed'); assert(!s.error, s.error);
+console.log('\n[1. süreç: MongoDB deposu ile oyun oynandı]');
+T('depo MongoDB (sahte) ve eski JSON verisi ilk açılışta aktarıldı', () => { assert.strictEqual(s.kind, 'mongo'); assert.strictEqual(s.legacyTr, 1234); });
+T('maç, ban, kupa işlemi, parola, klan, arkadaş yapıldı', () => { assert(s.adm && s.ban && s.trophy.after - s.trophy.before === 500); assert(s.aWin === 1); });
+const v = run('verify', { IDS: JSON.stringify(s.ids), PID: s.pid, REPLAY: s.replayId });
+console.log('\n[2. süreç: sunucu yeniden başlatıldı — veri MongoDB\'den geri yüklendi]');
+T('oyuncu hesabı ve kupa/zafer korunur; eski JSON oyuncusu korunur', () => { assert.strictEqual(v.aTr, s.aTr); assert.strictEqual(v.aWin, s.aWin); assert.strictEqual(v.legacyTr, 1234); });
+T('parola hash\'i kalıcı: doğru şifre girer, yanlış girmez', () => { assert.strictEqual(v.aPw, true); assert.strictEqual(v.pwLogin, true); assert.strictEqual(v.pwBad, true); });
+T('ban kalıcı: banlı oyuncu yeniden başlatmadan sonra da giremez', () => { assert.strictEqual(v.cBanned, 'mongo ban testi'); assert.strictEqual(v.cLoggedIn, false); assert.strictEqual(v.bans, 1); });
+T('klan, rütbe, arkadaşlık, bildirim, deste kalıcı', () => { assert.strictEqual(v.aClan, 'Mongo Klan'); assert.strictEqual(v.clanRole, 'Lider'); assert.deepStrictEqual(v.friends, ['MongoB']); assert(v.notifs >= 1); assert(v.deck); });
+T('Matches / TrophyTransactions / ModerationLogs kayıtları MongoDB\'de', () => { assert.strictEqual(v.matches, 1); assert.deepStrictEqual(v.trophyTx[0].slice(0, 3), [s.trophy.before, 500, s.trophy.after]); assert.strictEqual(v.trophyTx[0][3], 'MongoAdmin'); assert(['admin_login', 'ban', 'trophy_add'].every(a => v.modLogs.includes(a)), v.modLogs.join()); });
+T('liderlik tablosu yüklenen MongoDB verisinden beslenir', () => { assert.strictEqual(v.lbTop, 'EskiOyuncu', 'en yüksek kupa: ' + v.lbTop); });
+T('tekrar kaydı kalıcı ve yeniden oynatılabilir; yeni kullanıcı kaydı çalışır', () => { assert(v.replays >= 1); assert.strictEqual(v.replayStart, true); assert.strictEqual(v.newUserOk, true); });
+T('Cards koleksiyonu 91 kartla dolduruldu', () => { assert.strictEqual(v.cards, 91); });
+console.log('\nSONUÇ:', pass, 'geçti,', fail, 'başarısız'); process.exit(fail ? 1 : 0);

@@ -1,0 +1,21 @@
+{
+  "name": "crownfall",
+  "version": "5.0.0",
+  "description": "CrownFall - gerçek zamanlı tarayıcı kule savaşı (Draft, yönetici paneli, MongoDB)",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node test/sim-test.js && node test/cards-test.js && node test/features-test.js && node test/admin-test.js && node test/draft-test.js && node test/mongo-test.js && node test/mongo-server-test.js && node test/migration-test.js",
+    "test:ui": "node test/ui-test.js",
+    "migrate:mongo": "node scripts/migrate-json-to-mongo.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.18.2",
+    "mongoose": "^8.5.0",
+    "socket.io": "^4.7.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
